@@ -1,6 +1,6 @@
 import re
 import streamlit as st
-
+from paywall import show_paywall
 try:
     from google import genai
     GENAI_AVAILABLE = True

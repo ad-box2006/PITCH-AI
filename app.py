@@ -5,6 +5,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+from paywall import show_paywall
 from ai_cv import ask_gemini, check_keywords
 
 st.markdown(""" 
@@ -38,15 +39,6 @@ st.markdown("""
 
 # --- EDIT YOUR EFT & UNLOCK DETAILS HERE ---
 APP_NAME = "PITCHWIZ"
-UNLOCK_CODE = "founder2006"
-EFT_DETAILS = """
-**Bank:** Capitec\n
-**Account Name:** junior k letsoalo\n
-**Account No:** 2550204189\n
-**Reference:** founderkatlego\n
-**Amount:** R49 (Once-off)\n
-**WhatsApp founder to:** 27606823235 for your unlock code!
-"""
 st.set_page_config(page_title=f"{APP_NAME} ", page_icon="image.jpg", layout="wide")
 
 for k, v in {
@@ -123,35 +115,25 @@ def make_pdf(data, tpl, pro, is_cl=False):
     return buf.getvalue()
 
 with st.sidebar:
+    
     st.title(f" {APP_NAME}")
     st.caption("Job seeking made easy with pitchwiz")
     page = st.radio("", ["Build My CV", "Z83 Gov Checklist"])
     st.divider()
-    if st.session_state.is_pro:
-        st.success(" **AI PRO UNLOCKED**")
-        if st.button("Lock (Test Free Mode)"):
-            st.session_state.is_pro = False; st.rerun()
-    else:
-        st.info(" **FREE BASIC CV**")
-        st.markdown("**Upgrade to AI Pro (R49):**\n- Unlimited cv Downloads\n- AI Summary & AI Duty Rewriter\n- Job Advert Match %\n- Cover Letter PDF\n- Watermark removed")
-        with st.expander(" Pay R49 via EFT"):
-            st.markdown(EFT_DETAILS)
-        
-        code = st.text_input("Enter Unlock Code:", type="password")
-        if st.button("Unlock AI Pro"):
-            expected =  st.secrets.get("UNLOCK_CODES", "founder2006").strip()
-            if code.strip() == expected:
-                st.session_state.is_pro = True
-                st.rerun()
-            else:
-                st.error("Wrong code! Please check your whatsapp message and try again")
+    show_paywall()
                 
 if page == "Build My CV":
     st.title("PITCHWIZ for South Africans")
     st.info("Matric • No Experience • Retail • Security • Admin • Government Jobs")
     st.warning(" **HEED Warning:** Do **NOT** put your SA ID number or street address on your CV unless necessary.")
     
-    tpl = st.selectbox("Choose Template:", ["Modern", "Simple ATS", "Matric / No Exp"])
+    tpl_choice = st.selectbox("Choose Template:", ["Simple ATS", "Matric / No Exp", "Modern Navy (Pro)", "Executive Gold (Pro)"])
+    if "(Pro)" in tpl_choice and not st.session_state.is_pro:
+        st.warning(" **Pro Template:** Unlock Pro in the sidebar to download this design.")
+        tpl = "Simple ATS"
+    else:
+        tpl = tpl_choice
+    
     col1, col2 = st.columns([1.3, 1], gap="large")
     
     with col1:
@@ -196,7 +178,28 @@ if page == "Build My CV":
                 st.session_state.exp.append({"role": "", "comp": "", "dates": "", "duties": ""}); st.rerun()
         with st.expander("6. References"):
             st.session_state.refs = st.text_area("Name, Role & Phone (or leave blank):", st.session_state.refs, height=60)
-            
+        
+        
+        if st.session_state.is_pro:
+            with st.expander(" Pro: Ready-to-Send Email & WhatsApp Message", expanded=True):
+                job_title = st.session_state.job.strip().title() or "Advertised Position"
+                full_name = st.session_state.name.strip() or "Applicant"
+                location = st.session_state.town.strip().title() or st.session_state.prov
+                phone = st.session_state.phone.strip()
+                
+                email_msg = (
+                    f"Subject: Application for {job_title} – {full_name}\n\n"
+                    f"Dear Hiring Manager,\n\n"
+                    f"Please find attached my CV for the {job_title} position. "
+                    f"I am based in {location} and am available for an interview at your earliest convenience.\n\n"
+                    f"Kind regards,\n"
+                    f"{full_name}\n"
+                    f"{phone}"
+                )
+                st.text_area("Copy & paste into Gmail / Email / WhatsApp:", email_msg, height=180)
+        else:
+            st.info(" **Pro Feature:** Unlock Pro (R49) to get a ready-to-send Email & WhatsApp application message.")
+        
         if st.session_state.is_pro:
             with st.expander(" AI Pro: Job Advert Matcher", expanded=True):
                 st.session_state.advert = st.text_area("Paste Job Advert:", st.session_state.advert, height=100)
@@ -219,6 +222,14 @@ if page == "Build My CV":
     with col2:
         st.markdown("### Live Preview & Download")
         pdf = make_pdf(st.session_state, tpl, st.session_state.is_pro)
+        
+        if tpl == "Modern Navy (Pro)":
+            c_main, c_bg, c_banner_txt = colors.HexColor("#0F4C81"), colors.HexColor("#F3F8FC"), colors.white
+        elif tpl == "Executive Gold (Pro)":
+            c_main, c_bg, c_banner_txt = colors.HexColor("#1F2937"), colors.HexColor("#FFFDF7"), colors.HexColor("#FBBF24")
+        elif tpl == "Matric / No Exp":
+            c_main, c_bg, c_banner_txt = colors.black, colors.white, colors.black
+        
         st.download_button(" Download CV PDF", pdf, f"{st.session_state.name or 'My'}_CV.pdf", "application/pdf", type="primary")
         with st.container(border=True):
             st.markdown(f"### {st.session_state.name or 'Your Name'}")
