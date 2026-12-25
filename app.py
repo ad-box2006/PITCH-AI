@@ -47,7 +47,7 @@ EFT_DETAILS = """
 **Amount:** R49 (Once-off)\n
 **WhatsApp founder to:** 27606823235 for your unlock code!
 """
-st.set_page_config(page_title=f"{APP_NAME} ", page_icon="app_logo.jpg", layout="wide")
+st.set_page_config(page_title=f"{APP_NAME} ", page_icon="image.jpg", layout="wide")
 
 for k, v in {
     "is_pro": False, "ai_calls": 0, "name": "", "phone": "+27 ", "email": "",
