@@ -1,4 +1,6 @@
 import io
+from google import genai
+from google.genai import types
 import streamlit as st
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4

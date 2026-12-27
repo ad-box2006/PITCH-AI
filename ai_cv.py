@@ -23,7 +23,7 @@ def ask_gemini(prompt: str) -> str | None:
     try:
         client = genai.Client(api_key=api_key)
         try:
-            res = client.models.generate_content(model="gemini-4-hydrogen", contents=prompt)
+            res = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
         except Exception:
             res = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
             
