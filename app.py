@@ -10,6 +10,9 @@ from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
 from paywall import show_paywall
 from ai_cv import ask_gemini, check_keywords
 
+APP_NAME = "PITCHWIZ"
+st.set_page_config(page_title=f"{APP_NAME} ", page_icon="image.jpg", layout="wide")
+
 st.markdown(""" 
     <style>
     .stApp, [data-testid="stHeader"] {
@@ -40,11 +43,9 @@ st.markdown("""
 
 
 # --- EDIT YOUR EFT & UNLOCK DETAILS HERE ---
-APP_NAME = "PITCHWIZ"
-st.set_page_config(page_title=f"{APP_NAME} ", page_icon="image.jpg", layout="wide")
 
 for k, v in {
-    "is_pro": False, "ai_calls": 0, "name": "", "phone": "+27 ", "email": "",
+    "is_pro": False, "ai_calls": 0, "name": "", "code": "+27 (SA)", "phone": "", "email": "",
     "town": "", "prov": "Gauteng", "job": "", "summary": "", "skills": "",
     "edu": [{"qual": "Matric (NSC)", "school": "", "yr": ""}],
     "exp": [{"role": "", "comp": "", "dates": "", "duties": ""}],
@@ -56,13 +57,31 @@ for k, v in {
 def clean(txt):
     return str(txt or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br/>")
 
+def format_phone():
+    c = st.session_state.code.split(" ")[0]
+    p = st.session_state.phone.strip()
+    if not p:
+        return ""
+    if c != "Other":
+        p = p.lstrip("0")
+        return f"{c} {p}"
+    return p
+
 def make_pdf(data, tpl, pro, is_cl=False):
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=16*mm, bottomMargin=16*mm)
     st_s = getSampleStyleSheet()
     
     
-    c_main = colors.HexColor("#0F4C81") if tpl == "Modern" else (colors.HexColor("#1E6B3B") if tpl == "Matric / No Exp" else colors.black)
+    if tpl == "Modern Navy (Pro)":
+        c_main = colors.HexColor("#0F4C81")
+    elif tpl == "Executive Gold (Pro)":
+        c_main = colors.HexColor("#9A6B00")
+    elif tpl == "Matric / No Exp":
+        c_main = colors.HexColor("#1E6B3B")
+    else:
+        c_main = colors.black
+        
     f_reg, f_bld = ("Times-Roman", "Times-Bold") if tpl == "Simple ATS" else ("Helvetica", "Helvetica-Bold")
     
     h1 = ParagraphStyle("H1", parent=st_s["Normal"], fontName=f_bld, fontSize=18, leading=22, textColor=c_main)
@@ -74,9 +93,13 @@ def make_pdf(data, tpl, pro, is_cl=False):
     if data["job"] and not is_cl:
         story.append(Paragraph(f"<b>{clean(data['job'])}</b>", body))
     loc = ", ".join(filter(None, [data['town'].strip().title(), data['prov'].strip()]))
-    contact_parts = [p for p in [data['phone'].strip(), data['email'].strip(), loc] if p]
+    contact_parts = [p for p in [format_phone(), data['email'].strip(), loc] if p]
     story.append(Paragraph(clean(" | ".join(contact_parts)), body))
     story.append(HRFlowable(width="100%", thickness=1.5, color=c_main, spaceAfter=8))
+    
+    if is_cl and data.get("company", "").strip():
+        story.append(Paragraph(f"<b>TO: {clean(data['company'].strip().upper())}</b>", body))
+        story.append(Spacer(1, 6))
     
     def section_title(title):
         return [
@@ -126,8 +149,8 @@ with st.sidebar:
     show_paywall()
                 
 if page == "Build My CV":
-    st.title("PITCHWIZ for South Africans")
-    st.info("Matric • No Experience • Retail • Security • Admin • Government Jobs")
+    st.title("PITCHWIZ CV & Cover Letter builder")
+    st.info("Matric • No Experience • Retail • Security • Admin • Corporate & Government Jobs")
     st.warning(" **HEED Warning:** Do **NOT** put your SA ID number or street address on your CV unless necessary.")
     
     tpl_choice = st.selectbox("Choose Template:", ["Simple ATS", "Matric / No Exp", "Modern Navy (Pro)", "Executive Gold (Pro)"])
@@ -142,13 +165,15 @@ if page == "Build My CV":
     with col1:
         with st.expander("1. Personal Details", expanded=True):
             st.session_state.name = st.text_input("Full Name *", st.session_state.name)
-            c1, c2 = st.columns(2)
-            st.session_state.phone = c1.text_input("Cell (+27) *", st.session_state.phone)
+            cc, c1, c2 = st.columns([1.1, 1.4, 1.5])
+            codes = ["+27 (SA)", "+234 (NG)", "+254 (KE)", "+233 (GH)", "+263 (ZW)", "+260 (ZM)", "+267 (BW)", "+1 (USA/CA)", "+44 (UK)", "Other"]
+            st.session_state.code = cc.selectbox("Code", codes, index=codes.index(st.session_state.code) if st.session_state.code in codes else 0)
+            st.session_state.phone = c1.text_input("Cell *", st.session_state.phone, placeholder="82 555 1234")
             st.session_state.email = c2.text_input("Email", st.session_state.email)
             c3, c4 = st.columns(2)
             st.session_state.town = c3.text_input("Town / City *", st.session_state.town)
-            st.session_state.prov = c4.selectbox("Province", ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Limpopo", "Mpumalanga", "North West", "Free State", "Northern Cape"])
-            st.session_state.job = st.text_input("Job Wanted *", st.session_state.job, placeholder="Cashier / Security / Admin Clerk")
+            st.session_state.prov = c4.selectbox("Province / State", st.session_state.prov)
+            st.session_state.job = st.text_input("Job Wanted *", st.session_state.job, placeholder="Cashier / Security / Accountant / Admin Clerk")
         
         with st.expander("2. Personal Summary", expanded=True):
             st.session_state.summary = st.text_area("About you:", st.session_state.summary, height=80)
@@ -157,7 +182,7 @@ if page == "Build My CV":
                 if res: st.session_state.summary = res; st.rerun()
                 
         with st.expander("3. Skills", expanded=True):
-            st.session_state.skills = st.text_input("Comma separated:", st.session_state.skills, placeholder="POS Till, MS Excel, PSIRA Grade C, Code 10")
+            st.session_state.skills = st.text_input("Comma separated:", st.session_state.skills, placeholder="POS Till, MS Excel, PSIRA Grade C, Sage Pastel")
             
         with st.expander("4. Education", expanded=True):
             for i, e in enumerate(st.session_state.edu):
@@ -167,6 +192,7 @@ if page == "Build My CV":
                 e["yr"] = b.text_input("Year", e["yr"], key=f"ey{i}")
             if st.button(" Add Education"):
                 st.session_state.edu.append({"qual": "", "school": "", "yr": ""}); st.rerun()
+        
         with st.expander("5. Work Experience (Leave blank if none)", expanded=True):
             for i, x in enumerate(st.session_state.exp):
                 x["role"] = st.text_input(f"Job Title #{i+1}", x["role"], key=f"xr{i}")
@@ -179,6 +205,7 @@ if page == "Build My CV":
                     if imp: st.session_state.exp[i]["duties"] = imp; st.rerun()
             if st.button(" Add Job"):
                 st.session_state.exp.append({"role": "", "comp": "", "dates": "", "duties": ""}); st.rerun()
+        
         with st.expander("6. References"):
             st.session_state.refs = st.text_area("Name, Role & Phone (or leave blank):", st.session_state.refs, height=60)
         
@@ -188,7 +215,7 @@ if page == "Build My CV":
                 job_title = st.session_state.job.strip().title() or "Advertised Position"
                 full_name = st.session_state.name.strip() or "Applicant"
                 location = st.session_state.town.strip().title() or st.session_state.prov
-                phone = st.session_state.phone.strip()
+                phone = format_phone()
                 
                 email_msg = (
                     f"Subject: Application for {job_title} – {full_name}\n\n"
@@ -201,7 +228,7 @@ if page == "Build My CV":
                 )
                 st.text_area("Copy & paste into Gmail / Email / WhatsApp:", email_msg, height=180)
         else:
-            st.info(" **Pro Feature:** Unlock Pro (R49) to get a ready-to-send Email & WhatsApp application message.")
+            st.info(" **Pro Feature:** Unlock Pro (R49 / $5) to get a ready-to-send Email & WhatsApp application message.")
         
         if st.session_state.is_pro:
             with st.expander(" AI Pro: Job Advert Matcher", expanded=True):
@@ -217,7 +244,7 @@ if page == "Build My CV":
                 st.session_state.company = st.text_input("Company Name:", st.session_state.company)
                 if st.button(" Generate Cover Letter"):
                     cl = ask_gemini(f"Write a polite 1-page SA cover letter for {st.session_state.name} applying for {st.session_state.job} at {st.session_state.company}. Skills: {st.session_state.skills}")
-                    if cl: st.session_state.cl = cl
+                    if cl: st.session_state.cl = cl; st.rerun()
                 if st.session_state.cl:
                     st.session_state.cl = st.text_area("Edit Letter:", st.session_state.cl, height=200)
                     st.download_button(" Download Cover Letter PDF", make_pdf(st.session_state, tpl, True, is_cl=True), "Cover_Letter.pdf", "application/pdf")
@@ -225,13 +252,6 @@ if page == "Build My CV":
     with col2:
         st.markdown("### Live Preview & Download")
         pdf = make_pdf(st.session_state, tpl, st.session_state.is_pro)
-        
-        if tpl == "Modern Navy (Pro)":
-            c_main, c_bg, c_banner_txt = colors.HexColor("#0F4C81"), colors.HexColor("#F3F8FC"), colors.white
-        elif tpl == "Executive Gold (Pro)":
-            c_main, c_bg, c_banner_txt = colors.HexColor("#1F2937"), colors.HexColor("#FFFDF7"), colors.HexColor("#FBBF24")
-        elif tpl == "Matric / No Exp":
-            c_main, c_bg, c_banner_txt = colors.black, colors.white, colors.black
         
         st.download_button(" Download CV PDF", pdf, f"{st.session_state.name or 'My'}_CV.pdf", "application/pdf", type="primary")
         with st.container(border=True):

@@ -11,7 +11,7 @@ def show_paywall():
     
     st.info(" **FREE BASIC CV**")
     st.markdown(
-        "**Upgrade to Pro (R49):**\n"
+        "**Upgrade to Pro (R49 / $5 USD once-off):**\n"
         "- Premium Navy & Gold Templates\n"
         "- Ready-to-Send Email & WhatsApp Message\n"
         "- AI Summary & Duty Rewriter\n"
@@ -19,7 +19,7 @@ def show_paywall():
         "- Cover Letter PDF & No Footer"
     )
     
-    st.link_button(" Get Pro Code (R49)", url=GUMROAD_LINK)
+    st.link_button(" Get Pro Code (R49 / $5 USD)", url=GUMROAD_LINK)
     code = st.text_input("Enter Unlock Code:", type="password", placeholder="Paste code from gumroad receipt")
     if st.button("Unlock Pro"):
         try:
