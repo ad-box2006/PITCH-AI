@@ -61,6 +61,7 @@ def make_pdf(data, tpl, pro, is_cl=False):
     doc = SimpleDocTemplate(buf, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=16*mm, bottomMargin=16*mm)
     st_s = getSampleStyleSheet()
     
+    
     c_main = colors.HexColor("#0F4C81") if tpl == "Modern" else (colors.HexColor("#1E6B3B") if tpl == "Matric / No Exp" else colors.black)
     f_reg, f_bld = ("Times-Roman", "Times-Bold") if tpl == "Simple ATS" else ("Helvetica", "Helvetica-Bold")
     
