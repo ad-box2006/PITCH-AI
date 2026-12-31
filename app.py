@@ -72,7 +72,6 @@ def make_pdf(data, tpl, pro, is_cl=False):
     doc = SimpleDocTemplate(buf, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=16*mm, bottomMargin=16*mm)
     st_s = getSampleStyleSheet()
     
-    
     if tpl == "Modern Navy (Pro)":
         c_main = colors.HexColor("#0F4C81")
     elif tpl == "Executive Gold (Pro)":
@@ -141,7 +140,6 @@ def make_pdf(data, tpl, pro, is_cl=False):
     return buf.getvalue()
 
 with st.sidebar:
-    
     st.title(f" {APP_NAME}")
     st.caption("Job seeking made easy with pitchwiz")
     page = st.radio("", ["Build My CV", "Z83 Gov Checklist"])
@@ -172,7 +170,8 @@ if page == "Build My CV":
             st.session_state.email = c2.text_input("Email", st.session_state.email)
             c3, c4 = st.columns(2)
             st.session_state.town = c3.text_input("Town / City *", st.session_state.town)
-            st.session_state.prov = c4.selectbox("Province / State", st.session_state.prov)
+            provinces = ["Gauteng", "Western Cape", "Kwazulu-Natal", "Eastern Cape", "Limpopo", "Mpumalanga", "North West", "Free State", "Northern Cape", "Outside SA"]
+            st.session_state.prov = c4.selectbox("Province / State", provinces, index=provinces.index(st.session_state.prov) if st.session_state.prov in provinces else 0)
             st.session_state.job = st.text_input("Job Wanted *", st.session_state.job, placeholder="Cashier / Security / Accountant / Admin Clerk")
         
         with st.expander("2. Personal Summary", expanded=True):
@@ -208,7 +207,6 @@ if page == "Build My CV":
         
         with st.expander("6. References"):
             st.session_state.refs = st.text_area("Name, Role & Phone (or leave blank):", st.session_state.refs, height=60)
-        
         
         if st.session_state.is_pro:
             with st.expander(" Pro: Ready-to-Send Email & WhatsApp Message", expanded=True):
